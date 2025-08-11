@@ -1,0 +1,179 @@
+{
+  "name": "Task Auto-Generator",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "summary-trigger",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "summary-trigger",
+      "name": "Summary Trigger Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "webhookId": "summary-trigger-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract summary data from webhook\nconst summaryData = $input.first().json;\n\n// Validate summary data\nif (!summaryData.summary_id || !summaryData.summary_content) {\n  throw new Error('Missing required summary data');\n}\n\n// Prepare content for task generation\nconst taskGenerationPrompt = `\nBased on the following meeting summary, generate actionable tasks:\n\n${summaryData.summary_content}\n\nPlease create tasks with:\n- Clear, actionable descriptions\n- Priority levels (High, Medium, Low)\n- Estimated effort (1-5 hours)\n- Assigned person (if mentioned)\n- Due date (if specified)\n\nFormat as JSON array with fields: title, description, priority, effort, assignee, due_date`;\n\nreturn {\n  json: {\n    prompt: taskGenerationPrompt,\n    summaryId: summaryData.summary_id,\n    originalData: summaryData\n  }\n};"
+      },
+      "id": "task-prompt-generator",
+      "name": "Generate Task Prompt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "apiKey",
+        "resource": "chat",
+        "model": "gpt-4",
+        "messages": {
+          "messageValues": [
+            {
+              "role": "system",
+              "content": "You are an expert task generator. Create actionable, specific tasks from meeting summaries. Always respond with valid JSON format."
+            },
+            {
+              "role": "user",
+              "content": "={{ $json.prompt }}"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 1500,
+          "temperature": 0.5
+        }
+      },
+      "id": "openai-task-generator",
+      "name": "OpenAI Task Generator",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse OpenAI response and validate JSON\nconst openaiResponse = $input.first().json;\nconst summaryData = $('Generate Task Prompt').first().json;\n\nlet tasks;\ntry {\n  // Extract JSON from OpenAI response\n  const content = openaiResponse.choices[0].message.content;\n  const jsonMatch = content.match(/\\[\\s*\\{[\\s\\S]*\\}\\s*\\]/);\n  \n  if (jsonMatch) {\n    tasks = JSON.parse(jsonMatch[0]);\n  } else {\n    throw new Error('No valid JSON found in response');\n  }\n} catch (error) {\n  throw new Error(`Failed to parse tasks: ${error.message}`);\n}\n\n// Validate tasks structure\nif (!Array.isArray(tasks)) {\n  throw new Error('Tasks must be an array');\n}\n\n// Add metadata to each task\ntasks = tasks.map(task => ({\n  ...task,\n  source_summary_id: summaryData.summaryId,\n  created_at: new Date().toISOString(),\n  status: 'pending'\n}));\n\nreturn {\n  json: {\n    tasks,\n    summaryId: summaryData.summaryId,\n    taskCount: tasks.length\n  }\n};"
+      },
+      "id": "task-parser",
+      "name": "Parse and Validate Tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare tasks for Notion database\nconst taskData = $input.first().json;\nconst tasks = taskData.tasks;\n\n// Convert tasks to Notion format\nconst notionTasks = tasks.map(task => ({\n  parent: {\n    database_id: process.env.NOTION_TASKS_DATABASE_ID\n  },\n  properties: {\n    'Task Name': {\n      title: [\n        {\n          text: {\n            content: task.title || 'Untitled Task'\n          }\n        }\n      ]\n    },\n    'Description': {\n      rich_text: [\n        {\n          text: {\n            content: task.description || ''\n          }\n        }\n      ]\n    },\n    'Priority': {\n      select: {\n        name: task.priority || 'Medium'\n      }\n    },\n    'Status': {\n      select: {\n        name: 'Pending'\n      }\n    },\n    'Effort': {\n      number: task.effort || 1\n    },\n    'Assignee': {\n      rich_text: [\n        {\n          text: {\n            content: task.assignee || 'Unassigned'\n          }\n        }\n      ]\n    },\n    'Due Date': {\n      date: task.due_date ? {\n        start: task.due_date\n      } : null\n    },\n    'Source': {\n      rich_text: [\n        {\n          text: {\n            content: `Generated from summary: ${taskData.summaryId}`\n          }\n        }\n      ]\n    }\n  }\n}));\n\nreturn {\n  json: {\n    notionTasks,\n    taskCount: tasks.length\n  }\n};"
+      },
+      "id": "notion-task-preparer",
+      "name": "Prepare Notion Tasks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "page",
+        "operation": "create",
+        "body": "={{ $json }}"
+      },
+      "id": "notion-task-creator",
+      "name": "Create Tasks in Notion",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [1340, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Tasks generated and created successfully\",\n  \"tasks_created\": $('Parse and Validate Tasks').first().json.taskCount,\n  \"summary_id\": $('Parse and Validate Tasks').first().json.summaryId,\n  \"timestamp\": new Date().toISOString()\n}"
+      },
+      "id": "task-response",
+      "name": "Task Creation Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1560, 300]
+    }
+  ],
+  "connections": {
+    "Summary Trigger Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate Task Prompt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Task Prompt": {
+      "main": [
+        [
+          {
+            "node": "OpenAI Task Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Task Generator": {
+      "main": [
+        [
+          {
+            "node": "Parse and Validate Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse and Validate Tasks": {
+      "main": [
+        [
+          {
+            "node": "Prepare Notion Tasks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Notion Tasks": {
+      "main": [
+        [
+          {
+            "node": "Create Tasks in Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Tasks in Notion": {
+      "main": [
+        [
+          {
+            "node": "Task Creation Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "task-generator-workflow",
+  "tags": ["task", "generation", "openai", "notion", "automation"]
+}
