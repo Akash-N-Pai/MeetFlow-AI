@@ -1,0 +1,158 @@
+{
+  "name": "Meeting Note Summarizer",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "meeting-data",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "Meeting Data Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "webhookId": "meeting-data-webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Extract meeting data from webhook\nconst meetingData = $input.first().json;\n\n// Validate required fields\nif (!meetingData.title || !meetingData.description) {\n  throw new Error('Missing required meeting data: title or description');\n}\n\n// Prepare data for OpenAI\nconst meetingContent = `\nMeeting Title: ${meetingData.title}\nMeeting Description: ${meetingData.description}\nParticipants: ${meetingData.participants || 'Not specified'}\nDuration: ${meetingData.duration || 'Not specified'}\nDate: ${meetingData.date || 'Not specified'}\n`;\n\nreturn {\n  json: {\n    meetingContent,\n    originalData: meetingData,\n    timestamp: new Date().toISOString()\n  }\n};"
+      },
+      "id": "data-processor",
+      "name": "Process Meeting Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "apiKey",
+        "resource": "chat",
+        "model": "gpt-4",
+        "messages": {
+          "messageValues": [
+            {
+              "role": "system",
+              "content": "You are an expert meeting summarizer. Create concise, actionable summaries of meeting content. Focus on key decisions, action items, and important points discussed."
+            },
+            {
+              "role": "user",
+              "content": "=Please summarize the following meeting content:\n\n{{ $json.meetingContent }}\n\nProvide a structured summary with:\n1. Key Points\n2. Decisions Made\n3. Action Items\n4. Next Steps"
+            }
+          ]
+        },
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0.7
+        }
+      },
+      "id": "openai-summarizer",
+      "name": "GPT-4 Summarizer",
+      "type": "n8n-nodes-base.openAi",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process OpenAI response and prepare for Notion\nconst openaiResponse = $input.first().json;\nconst originalData = $('Process Meeting Data').first().json.originalData;\n\n// Extract summary from OpenAI response\nconst summary = openaiResponse.choices[0].message.content;\n\n// Prepare Notion page data\nconst notionData = {\n  parent: {\n    database_id: process.env.NOTION_DATABASE_ID\n  },\n  properties: {\n    'Title': {\n      title: [\n        {\n          text: {\n            content: originalData.title || 'Meeting Summary'\n          }\n        }\n      ]\n    },\n    'Summary': {\n      rich_text: [\n        {\n          text: {\n            content: summary\n          }\n        }\n      ]\n    },\n    'Date': {\n      date: {\n        start: originalData.date || new Date().toISOString()\n      }\n    },\n    'Type': {\n      select: {\n        name: 'Meeting Summary'\n      }\n    }\n  }\n};\n\nreturn {\n  json: notionData\n};"
+      },
+      "id": "notion-preparer",
+      "name": "Prepare Notion Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "page",
+        "operation": "create",
+        "body": "={{ $json }}"
+      },
+      "id": "notion-storage",
+      "name": "Store in Notion",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [1120, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={\n  \"success\": true,\n  \"message\": \"Meeting summary created successfully\",\n  \"summary_id\": $('Store in Notion').first().json.id,\n  \"timestamp\": new Date().toISOString()\n}"
+      },
+      "id": "response-node",
+      "name": "Success Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [1340, 300]
+    }
+  ],
+  "connections": {
+    "Meeting Data Webhook": {
+      "main": [
+        [
+          {
+            "node": "Process Meeting Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Meeting Data": {
+      "main": [
+        [
+          {
+            "node": "GPT-4 Summarizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "GPT-4 Summarizer": {
+      "main": [
+        [
+          {
+            "node": "Prepare Notion Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Notion Data": {
+      "main": [
+        [
+          {
+            "node": "Store in Notion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Store in Notion": {
+      "main": [
+        [
+          {
+            "node": "Success Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "meeting-summarizer-workflow",
+  "tags": ["meeting", "summarization", "openai", "notion"]
+}
