@@ -1,0 +1,99 @@
+{
+  "workflows": {
+    "meeting_summarizer": {
+      "name": "Meeting Note Summarizer",
+      "description": "Automatically summarizes meeting notes using OpenAI GPT-4",
+      "enabled": true,
+      "triggers": ["webhook", "schedule"],
+      "nodes": {
+        "webhook_trigger": {
+          "type": "webhook",
+          "name": "Meeting Data Webhook",
+          "description": "Receives meeting data from Google Calendar"
+        },
+        "openai_summarizer": {
+          "type": "openai",
+          "name": "GPT-4 Summarizer",
+          "description": "Summarizes meeting content using OpenAI"
+        },
+        "notion_storage": {
+          "type": "notion",
+          "name": "Notion Storage",
+          "description": "Stores summaries in Notion database"
+        }
+      }
+    },
+    "task_generator": {
+      "name": "Task Auto-Generator",
+      "description": "Generates actionable tasks from meeting summaries",
+      "enabled": true,
+      "triggers": ["webhook"],
+      "nodes": {
+        "summary_trigger": {
+          "type": "webhook",
+          "name": "Summary Trigger",
+          "description": "Triggered when new summary is created"
+        },
+        "openai_task_generator": {
+          "type": "openai",
+          "name": "Task Generator",
+          "description": "Generates tasks using OpenAI"
+        },
+        "notion_task_creator": {
+          "type": "notion",
+          "name": "Task Creator",
+          "description": "Creates tasks in Notion"
+        }
+      }
+    },
+    "calendar_sync": {
+      "name": "Google Calendar Sync",
+      "description": "Syncs meeting data from Google Calendar",
+      "enabled": true,
+      "triggers": ["schedule"],
+      "nodes": {
+        "calendar_trigger": {
+          "type": "schedule",
+          "name": "Calendar Sync Trigger",
+          "description": "Runs every 15 minutes"
+        },
+        "google_calendar": {
+          "type": "google_calendar",
+          "name": "Google Calendar",
+          "description": "Fetches meeting data"
+        },
+        "data_processor": {
+          "type": "function",
+          "name": "Data Processor",
+          "description": "Processes calendar data"
+        }
+      }
+    }
+  },
+  "settings": {
+    "openai": {
+      "model": "gpt-4",
+      "max_tokens": 2000,
+      "temperature": 0.7,
+      "retry_attempts": 3
+    },
+    "notion": {
+      "database_id": "${NOTION_DATABASE_ID}",
+      "workspace_id": "${NOTION_WORKSPACE_ID}"
+    },
+    "google_calendar": {
+      "calendar_id": "primary",
+      "sync_interval": "15m",
+      "lookback_days": 1
+    },
+    "error_handling": {
+      "max_retries": 3,
+      "retry_delay": 1000,
+      "timeout": 30000
+    },
+    "logging": {
+      "level": "info",
+      "file": "workflow.log"
+    }
+  }
+}
