@@ -1,0 +1,230 @@
+{
+  "name": "Google Calendar Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minute",
+              "minutesInterval": 15
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Calendar Sync Schedule",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "event",
+        "operation": "getAll",
+        "calendar": "primary",
+        "returnAll": false,
+        "limit": 10,
+        "filters": {
+          "timeMin": "={{ new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() }}",
+          "timeMax": "={{ new Date().toISOString() }}",
+          "singleEvents": true,
+          "orderBy": "startTime"
+        }
+      },
+      "id": "google-calendar",
+      "name": "Fetch Calendar Events",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Process calendar events and filter meetings\nconst events = $input.all();\nconst processedEvents = [];\n\nfor (const event of events) {\n  const eventData = event.json;\n  \n  // Filter for meetings (events with attendees or specific keywords)\n  const isMeeting = eventData.attendees && eventData.attendees.length > 0 ||\n                   eventData.summary.toLowerCase().includes('meeting') ||\n                   eventData.summary.toLowerCase().includes('call') ||\n                   eventData.summary.toLowerCase().includes('sync');\n  \n  if (isMeeting) {\n    // Extract relevant meeting data\n    const meetingData = {\n      id: eventData.id,\n      title: eventData.summary,\n      description: eventData.description || '',\n      start_time: eventData.start.dateTime || eventData.start.date,\n      end_time: eventData.end.dateTime || eventData.end.date,\n      attendees: eventData.attendees ? eventData.attendees.map(a => a.email) : [],\n      organizer: eventData.organizer ? eventData.organizer.email : '',\n      location: eventData.location || '',\n      status: eventData.status,\n      created: eventData.created,\n      updated: eventData.updated\n    };\n    \n    processedEvents.push(meetingData);\n  }\n}\n\nreturn processedEvents.map(event => ({\n  json: event\n}));"
+      },
+      "id": "event-processor",
+      "name": "Process Meeting Events",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "has-meetings",
+              "leftValue": "={{ $json.length }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "meeting-filter",
+      "name": "Check for Meetings",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Prepare meeting data for summarization workflow\nconst meetings = $input.all();\nconst webhookData = [];\n\nfor (const meeting of meetings) {\n  const meetingData = meeting.json;\n  \n  // Calculate meeting duration\n  const startTime = new Date(meetingData.start_time);\n  const endTime = new Date(meetingData.end_time);\n  const durationMinutes = Math.round((endTime - startTime) / (1000 * 60));\n  \n  // Prepare data for meeting summarizer\n  const summaryData = {\n    title: meetingData.title,\n    description: meetingData.description,\n    participants: meetingData.attendees.join(', '),\n    duration: `${durationMinutes} minutes`,\n    date: meetingData.start_time,\n    location: meetingData.location,\n    organizer: meetingData.organizer,\n    calendar_id: meetingData.id\n  };\n  \n  webhookData.push(summaryData);\n}\n\nreturn webhookData.map(data => ({\n  json: data\n}));"
+      },
+      "id": "webhook-preparer",
+      "name": "Prepare Webhook Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 200]
+    },
+    {
+      "parameters": {
+        "url": "={{ $env.N8N_BASE_URL }}/webhook/meeting-data",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-Source",
+              "value": "calendar-sync"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "meeting_data",
+              "value": "={{ $json }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "meeting-webhook",
+      "name": "Trigger Meeting Summarizer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [1340, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Log successful processing\nconst meetings = $input.all();\nconst processedCount = meetings.length;\n\nconsole.log(`Calendar sync completed. Processed ${processedCount} meetings.`);\n\nreturn {\n  json: {\n    success: true,\n    message: `Successfully processed ${processedCount} meetings`,\n    timestamp: new Date().toISOString(),\n    meeting_count: processedCount\n  }\n};"
+      },
+      "id": "success-logger",
+      "name": "Log Success",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1560, 200]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Log when no meetings found\nconsole.log('Calendar sync completed. No meetings found in the specified time range.');\n\nreturn {\n  json: {\n    success: true,\n    message: 'No meetings found in time range',\n    timestamp: new Date().toISOString(),\n    meeting_count: 0\n  }\n};"
+      },
+      "id": "no-meetings-logger",
+      "name": "Log No Meetings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 400]
+    }
+  ],
+  "connections": {
+    "Calendar Sync Schedule": {
+      "main": [
+        [
+          {
+            "node": "Fetch Calendar Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Calendar Events": {
+      "main": [
+        [
+          {
+            "node": "Process Meeting Events",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Process Meeting Events": {
+      "main": [
+        [
+          {
+            "node": "Check for Meetings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check for Meetings": {
+      "main": [
+        [
+          {
+            "node": "Prepare Webhook Data",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log No Meetings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Webhook Data": {
+      "main": [
+        [
+          {
+            "node": "Trigger Meeting Summarizer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Trigger Meeting Summarizer": {
+      "main": [
+        [
+          {
+            "node": "Log Success",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1.0.0",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "id": "calendar-sync-workflow",
+  "tags": ["calendar", "sync", "google", "meeting", "automation"]
+}
