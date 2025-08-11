@@ -1,0 +1,54 @@
+{
+  "meetings": [
+    {
+      "title": "Weekly Team Sync",
+      "description": "Discuss project progress, blockers, and next steps. Review sprint goals and assign tasks. Team members will provide updates on their current work and identify any obstacles that need to be addressed.",
+      "participants": "john.doe@company.com, jane.smith@company.com, bob.wilson@company.com, alice.johnson@company.com",
+      "duration": "60 minutes",
+      "date": "2024-01-15T10:00:00Z",
+      "location": "Conference Room A",
+      "organizer": "john.doe@company.com"
+    },
+    {
+      "title": "Product Planning Meeting",
+      "description": "Review Q1 roadmap, prioritize features, and discuss resource allocation. The team will evaluate current market trends, customer feedback, and technical feasibility to determine the best approach for upcoming product releases.",
+      "participants": "product.manager@company.com, lead.developer@company.com, senior.designer@company.com, marketing.lead@company.com",
+      "duration": "90 minutes",
+      "date": "2024-01-16T14:00:00Z",
+      "location": "Virtual Meeting",
+      "organizer": "product.manager@company.com"
+    },
+    {
+      "title": "Client Presentation Review",
+      "description": "Final review of client presentation materials, discuss key talking points, and prepare for Q&A session. The team will ensure all materials are polished and ready for the client meeting scheduled for next week.",
+      "participants": "sales.lead@company.com, marketing.manager@company.com, technical.lead@company.com",
+      "duration": "45 minutes",
+      "date": "2024-01-17T11:00:00Z",
+      "location": "Meeting Room B",
+      "organizer": "sales.lead@company.com"
+    },
+    {
+      "title": "Sprint Retrospective",
+      "description": "Review the completed sprint, discuss what went well, identify areas for improvement, and plan action items for the next sprint. Team members will share their experiences and suggestions for process improvements.",
+      "participants": "scrum.master@company.com, development.team@company.com, qa.lead@company.com",
+      "duration": "75 minutes",
+      "date": "2024-01-18T15:00:00Z",
+      "location": "Team Space",
+      "organizer": "scrum.master@company.com"
+    },
+    {
+      "title": "Budget Planning Session",
+      "description": "Review current budget status, discuss upcoming expenses, and plan for Q2 budget allocation. The finance team will present current spending trends and projections for the upcoming quarter.",
+      "participants": "finance.manager@company.com, department.leads@company.com, ceo@company.com",
+      "duration": "120 minutes",
+      "date": "2024-01-19T09:00:00Z",
+      "location": "Board Room",
+      "organizer": "finance.manager@company.com"
+    }
+  ],
+  "metadata": {
+    "generated_at": "2024-01-15T08:00:00Z",
+    "version": "1.0.0",
+    "description": "Sample meeting data for testing AI Workflow Automation system"
+  }
+}

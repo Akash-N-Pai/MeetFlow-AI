@@ -1,0 +1,114 @@
+{
+  "summary_examples": [
+    {
+      "meeting_title": "Weekly Team Sync",
+      "generated_summary": {
+        "key_points": [
+          "Team discussed current project progress and identified several blockers",
+          "Sprint goals were reviewed and tasks were reassigned based on team capacity",
+          "New process for daily standups was proposed and approved"
+        ],
+        "decisions_made": [
+          "Approved implementation of new project management tool",
+          "Decided to extend current sprint by 2 days due to unexpected technical challenges",
+          "Agreed to hold additional review meetings for critical features"
+        ],
+        "action_items": [
+          "John to research alternative API solutions by end of week",
+          "Jane to update project documentation with new requirements",
+          "Bob to schedule training session for new team members",
+          "Alice to prepare presentation for stakeholder meeting"
+        ],
+        "next_steps": [
+          "Schedule follow-up meeting to review API research results",
+          "Implement new project management tool by next sprint",
+          "Conduct training session for new team members",
+          "Prepare stakeholder presentation materials"
+        ]
+      },
+      "metadata": {
+        "summary_id": "notion-page-12345",
+        "generated_at": "2024-01-15T10:05:00Z",
+        "model_used": "gpt-4",
+        "tokens_used": 450
+      }
+    },
+    {
+      "meeting_title": "Product Planning Meeting",
+      "generated_summary": {
+        "key_points": [
+          "Q1 roadmap was reviewed and priorities were adjusted based on market feedback",
+          "Customer feedback analysis revealed strong demand for mobile app features",
+          "Technical team confirmed feasibility of proposed feature timeline"
+        ],
+        "decisions_made": [
+          "Prioritized mobile app development over web platform enhancements",
+          "Allocated additional resources to user experience design team",
+          "Approved budget for third-party integrations"
+        ],
+        "action_items": [
+          "Product manager to finalize feature specifications by Friday",
+          "Lead developer to create technical architecture document",
+          "Senior designer to create UI/UX mockups for mobile app",
+          "Marketing lead to develop go-to-market strategy"
+        ],
+        "next_steps": [
+          "Begin mobile app development phase",
+          "Conduct user research for feature validation",
+          "Prepare technical documentation for development team",
+          "Schedule stakeholder review meeting"
+        ]
+      },
+      "metadata": {
+        "summary_id": "notion-page-12346",
+        "generated_at": "2024-01-16T14:05:00Z",
+        "model_used": "gpt-4",
+        "tokens_used": 520
+      }
+    }
+  ],
+  "task_examples": [
+    {
+      "source_summary": "notion-page-12345",
+      "generated_tasks": [
+        {
+          "title": "Research Alternative API Solutions",
+          "description": "Investigate and evaluate alternative API providers for the payment integration feature",
+          "priority": "High",
+          "effort": 4,
+          "assignee": "John",
+          "due_date": "2024-01-19T17:00:00Z"
+        },
+        {
+          "title": "Update Project Documentation",
+          "description": "Update all project documentation to reflect new requirements and process changes",
+          "priority": "Medium",
+          "effort": 3,
+          "assignee": "Jane",
+          "due_date": "2024-01-22T17:00:00Z"
+        },
+        {
+          "title": "Schedule Team Training Session",
+          "description": "Organize and schedule training session for new team members on project processes",
+          "priority": "Medium",
+          "effort": 2,
+          "assignee": "Bob",
+          "due_date": "2024-01-24T17:00:00Z"
+        },
+        {
+          "title": "Prepare Stakeholder Presentation",
+          "description": "Create comprehensive presentation materials for upcoming stakeholder meeting",
+          "priority": "High",
+          "effort": 5,
+          "assignee": "Alice",
+          "due_date": "2024-01-26T17:00:00Z"
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "generated_at": "2024-01-15T10:10:00Z",
+    "version": "1.0.0",
+    "description": "Example outputs from AI Workflow Automation system"
+  }
+}
