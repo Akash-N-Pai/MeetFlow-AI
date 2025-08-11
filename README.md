@@ -1,4 +1,4 @@
-# AI Workflow Automation Using n8n and OpenAI
+# MeetFlow AI - AI Workflow Automation Using n8n and OpenAI
 
 A comprehensive workflow automation system that leverages n8n and OpenAI GPT-4 to streamline team productivity through intelligent meeting summarization and task generation.
 
@@ -33,8 +33,8 @@ A comprehensive workflow automation system that leverages n8n and OpenAI GPT-4 t
 
 1. **Clone the repository**
    ```bash
-   git clone <repository-url>
-   cd ai-workflow-automation
+   git clone https://github.com/Akash-N-Pai/MeetFlow-AI.git
+   cd MeetFlow-AI
    ```
 
 2. **Set up environment variables**
@@ -54,7 +54,7 @@ A comprehensive workflow automation system that leverages n8n and OpenAI GPT-4 t
 ## 📁 Project Structure
 
 ```
-ai-workflow-automation/
+MeetFlow-AI/
 ├── workflows/           # n8n workflow exports
 ├── docs/               # Documentation
 ├── scripts/            # Utility scripts
